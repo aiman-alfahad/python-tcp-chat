@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python TCP Chat · Aiman Al-Fahad</title>
+<style>
+body{background:#f4f8f6;color:#15352e;font:17px/1.5 system-ui;margin:5vh auto;width:min(92%,920px)}
+a{color:#006452}h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.05em;margin:12px 0 0}p{margin:4px 0 24px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}section{background:white;padding:20px;border-radius:15px;border:1px solid #cfdfd9}h2{font-size:18px;margin:0}pre{background:#102d29;color:#e2fff1;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;height:260px;overflow:auto;border-radius:9px;font:14px/1.6 monospace}form{display:flex;gap:8px}input,button{font:inherit;padding:10px;border:1px solid #abc4bc;border-radius:8px}input{flex:1;min-width:0}button{background:#006452;color:white;cursor:pointer}button:disabled{opacity:.5}footer{margin:20px 0}footer button{background:white;color:#006452}
+</style>
+<a href="https://github.com/aiman-alfahad/python-tcp-chat">View Python source ↗</a>
+<h1>TCP group chat</h1>
+<p>Browser simulation of two clients on one server. Send a message from either terminal to see it arrive in both. For a real TCP connection, run the Python programs.</p>
+<main></main>
+<footer><button id="reset">Restart session</button></footer>
+<script>
+const menu='1) Active users | 2) Group chat | 3) Exit';
+const clients=[];
+function write(client,line){
+  client.log.textContent+=line+'\n';
+  client.log.scrollTop=client.log.scrollHeight;
+}
+function send(client,raw){
+  const text=raw.trim();
+  if(!text)return;
+  if(new TextEncoder().encode(raw).length>4095){write(client,'Message too long');return;}
+  if(client.chat){
+    if(text==='end'){client.chat=false;write(client,menu);return;}
+    for(const peer of clients)if(peer.online)write(peer,client.name+' > '+text);
+  }else if(text==='1'){
+    write(client,'Active users');
+    for(const peer of clients)if(peer.online)write(client,peer.name);
+    write(client,menu);
+  }else if(text==='2'){
+    client.chat=true;write(client,'Group chat. Type end to return to the menu.');
+  }else if(text==='3'){
+    client.online=false;client.form.querySelectorAll('input,button').forEach(el=>el.disabled=true);write(client,'Goodbye');
+  }else write(client,menu);
+}
+function start(){
+  const main=document.querySelector('main');
+  main.replaceChildren();clients.length=0;
+  for(const name of ['Aiman [1]','Sam [2]']){
+    const panel=document.createElement('section');
+    panel.innerHTML='<h2></h2><pre role="log"></pre><form><input dir="auto" placeholder="Message or command" autocomplete="off"><button>Send</button></form>';
+    panel.querySelector('h2').textContent=name;
+    const input=panel.querySelector('input');input.setAttribute('aria-label','Input for '+name);
+    const client={name,online:true,chat:true,log:panel.querySelector('pre'),form:panel.querySelector('form')};
+    clients.push(client);main.append(panel);
+    write(client,'Account ready');write(client,'Group chat. Type end to return to the menu.');
+    client.form.onsubmit=event=>{event.preventDefault();send(client,input.value);input.value='';if(client.online)input.focus();};
+  }
+}
+document.querySelector('#reset').onclick=start;
+start();
+</script>
+</html>
